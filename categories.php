@@ -1,0 +1,9 @@
+<?php
+require "config/database.php";$pageTitle="Categories";
+if(isset($_POST["save"])){ $id=(int)($_POST["id"]??0);$name=trim($_POST["name"]); if($id){$s=$pdo->prepare("UPDATE categories SET name=? WHERE id=?");$s->execute([$name,$id]);}else{$s=$pdo->prepare("INSERT INTO categories(name) VALUES(?)");$s->execute([$name]);}header("Location: categories.php");exit;}
+if(isset($_GET["delete"])){$s=$pdo->prepare("DELETE FROM categories WHERE id=?");$s->execute([(int)$_GET["delete"]]);header("Location: categories.php");exit;}
+$edit=null;if(isset($_GET["edit"])){$s=$pdo->prepare("SELECT * FROM categories WHERE id=?");$s->execute([(int)$_GET["edit"]]);$edit=$s->fetch();}
+$rows=$pdo->query("SELECT c.*,COUNT(p.id) product_count FROM categories c LEFT JOIN products p ON p.category_id=c.id GROUP BY c.id ORDER BY c.name")->fetchAll();require "includes/header.php";?>
+<div class="card form-card"><h2><?= $edit?"Edit":"Add" ?> Category</h2><form method="post" class="inline-form"><input type="hidden" name="id" value="<?= $edit["id"]??0 ?>"><input name="name" placeholder="Category name" value="<?= htmlspecialchars($edit["name"]??"") ?>" required><button class="btn primary" name="save">Save</button><?php if($edit):?><a class="btn" href="categories.php">Cancel</a><?php endif;?></form></div>
+<section class="card"><h2>Categories</h2><table><tr><th>Name</th><th>Products</th><th>Actions</th></tr><?php foreach($rows as $r):?><tr><td><?=htmlspecialchars($r["name"])?></td><td><?=$r["product_count"]?></td><td><a class="link" href="?edit=<?=$r["id"]?>">Edit</a> <a class="link danger-text" data-confirm href="?delete=<?=$r["id"]?>">Delete</a></td></tr><?php endforeach;?></table></section>
+<?php require "includes/footer.php";?>
